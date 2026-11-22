@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#103d34" />
+    <meta name="description" content="炼化储罐密封圈分布式光纤测温演示，查看罐周温度、定位热点并回放工况。" />
+    <title>储罐温度监测 · 纤巡 FiberTrace</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="model.js"></script>
+    <script defer src="graphics.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#monitor">跳到监测工作台</a>
+    <header class="topbar">
+      <div class="top-inner">
+        <a class="brand" href="index.html" aria-label="纤巡监测工作台">
+          <span class="brand-mark" aria-hidden="true"><canvas data-icon="fiber"></canvas></span>
+          <span>纤巡</span><span class="brand-latin">FiberTrace</span>
+        </a>
+        <nav class="main-nav" aria-label="主导航">
+          <a class="active" href="#monitor" aria-current="page"
+            ><canvas data-icon="dashboard"></canvas>监测工作台</a
+          >
+          <a href="research.html"><canvas data-icon="book"></canvas>应用调研</a>
+        </nav>
+        <div class="header-tools">
+          <span class="simulation"><i></i>模拟环境</span><span class="tool-divider"></span>
+          <button type="button" id="about" class="about">
+            <canvas data-icon="info"></canvas><span>演示说明</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="monitor" class="container">
+      <div class="page-heading">
+        <div>
+          <h1>储罐温度监测</h1>
+          <p>原油储运罐区<span class="sep">/</span>T-101 外浮顶罐<span class="sep">/</span>密封圈测温</p>
+        </div>
+        <div class="main-actions">
+          <label class="scenario-control"
+            ><canvas data-icon="sliders"></canvas><span>工况</span>
+            <select id="scenario" aria-label="切换模拟工况">
+              <option value="heat">局部升温</option>
+              <option value="stable">平稳运行</option>
+              <option value="fault">模拟断纤</option></select
+            ><canvas data-icon="down"></canvas>
+          </label>
+          <button type="button" id="play" class="primary">
+            <canvas id="play-icon" data-icon="play"></canvas><span id="play-label">播放回放</span>
+          </button>
+        </div>
+      </div>
+      <div class="dashboard">
+        <section class="panel spatial" aria-labelledby="spatial-title">
+          <div class="panel-header">
+            <h2 id="spatial-title"><canvas data-icon="cube"></canvas>储罐空间视图</h2>
+            <div class="view-toggle" aria-label="储罐视角">
+              <button type="button" data-view="iso" aria-pressed="true">立体</button>
+              <button type="button" data-view="plan" aria-pressed="false">俯视</button>
+            </div>
+          </div>
+          <div class="tank-stage">
+            <div class="tank-id"><strong>T-101</strong><span>外浮顶原油罐</span></div>
+            <canvas
+              class="tank-canvas"
+              id="tank"
+              role="slider"
+              tabindex="0"
+              aria-label="罐周测点里程，点击沿线或用左右方向键选择"
+              aria-valuemin="0"
+              aria-valuemax="239"
+              aria-valuenow="96"
+            ></canvas>
+          </div>
+          <div class="spatial-bottom">
+            <div class="ring-legend">
+              <span><i class="mint"></i>正常</span><span><i class="amber"></i>预警</span
+              ><span><i class="coral"></i>报警</span><span><i class="gray"></i>缺测</span>
+            </div>
+            <span class="spatial-length">环线 <b>240 m</b></span>
+          </div>
+        </section>
+        <section class="panel readings" aria-labelledby="read-title">
+          <div class="panel-header">
+            <h2 id="read-title"><canvas data-icon="pulse"></canvas>测温概览</h2>
+            <span class="frame-tag" id="frame-tag">第 101 帧</span>
+          </div>
+          <div class="primary-reading">
+            <div class="metric-label">沿线最高温度</div>
+            <div class="peak-row">
+              <div class="peak"><strong id="peak">—</strong><span>°C</span></div>
+              <span id="frame-status" class="status"></span>
+            </div>
+          </div>
+          <div class="small-metrics">
+            <div>
+              <span class="metric-label">沿线平均温度</span>
+              <div><strong id="average">—</strong><span>°C</span></div>
+            </div>
+            <div>
+              <span class="metric-label">有效测点</span>
+              <div><strong id="valid">—</strong><span>/ 240</span></div>
+            </div>
+          </div>
+          <div class="locate-row">
+            <span class="locate-icon"><canvas data-icon="pin"></canvas></span>
+            <div>
+              <span class="metric-label" id="locate-label">峰值位置</span><strong id="peak-location">—</strong>
+            </div>
+            <button class="text-button" type="button" id="locate">
+              定位<canvas data-icon="focus"></canvas>
+            </button>
+          </div>
+        </section>
+        <section class="panel profile" aria-labelledby="profile-title">
+          <div class="panel-header chart-head">
+            <h2 id="profile-title"><canvas data-icon="chart"></canvas>温度曲线</h2>
+            <div class="light-toggle" aria-label="温度曲线视图">
+              <button type="button" data-chart="profile" aria-pressed="true">沿线剖面</button
+              ><button type="button" data-chart="history" aria-pressed="false">测点趋势</button>
+            </div>
+          </div>
+          <div class="chart-meta">
+            <span><i class="curve-key"></i><span id="legend-title">光纤温度</span></span
+            ><span><i class="limit-key"></i>定温线 55 °C</span>
+          </div>
+          <canvas
+            class="chart-canvas"
+            id="chart"
+            role="slider"
+            tabindex="0"
+            aria-label="沿线温度剖面，选择测点"
+            aria-valuemin="0"
+            aria-valuemax="239"
+            aria-valuenow="96"
+          ></canvas>
+          <div class="chart-foot">
+            <div class="probe">
+              <label for="distance">选定测点</label
+              ><span class="point-box"
+                ><input
+                  type="number"
+                  min="0"
+                  max="239"
+                  step="1"
+                  id="distance"
+                  value="96"
+                  aria-label="选定测点里程，单位米"
+                /><span>m</span></span
+              ><span class="probe-read" id="probe-read">—</span>
+            </div>
+            <button type="button" id="export" class="subtle-button">
+              <canvas data-icon="download"></canvas>导出本帧
+            </button>
+          </div>
+        </section>
+        <section class="panel replay" aria-labelledby="replay-title">
+          <div class="panel-header">
+            <h2 id="replay-title"><canvas data-icon="clock"></canvas>工况回放</h2>
+            <label class="speed"
+              ><select id="speed" aria-label="回放速度">
+                <option value="1">1× 速度</option>
+                <option value="6" selected>6× 速度</option>
+                <option value="12">12× 速度</option></select
+              ><canvas data-icon="down"></canvas
+            ></label>
+          </div>
+          <div class="time-row">
+            <div><strong id="time">08:20</strong><span> / 15:00</span></div>
+            <button type="button" class="subtle-button reset" id="reset">
+              <canvas data-icon="reset"></canvas>回到起点
+            </button>
+          </div>
+          <input
+            id="timeline"
+            class="timeline"
+            type="range"
+            min="0"
+            max="180"
+            value="100"
+            step="1"
+            aria-label="回放进度"
+          />
+          <div class="sample-note"><span id="play-state">已暂停</span><span>采样周期 5 s</span></div>
+          <div class="events-head">
+            <h3>事件记录</h3>
+            <span id="event-count"></span>
+          </div>
+          <ol id="events" class="events" aria-label="截至当前时刻的事件，选择可回看"></ol>
+        </section>
+      </div>
+      <footer>
+        <span><i class="footer-line"></i>模拟数据及阈值仅供演示</span
+        ><a href="research.html">查看炼化行业应用调研<canvas data-icon="book"></canvas></a>
+      </footer>
+    </main>
+    <dialog id="help" aria-labelledby="help-title">
+      <div class="dialog-heading">
+        <h2 id="help-title">演示说明</h2>
+        <button class="icon-button" aria-label="关闭演示说明" id="close-help">
+          <canvas data-icon="close"></canvas>
+        </button>
+      </div>
+      <p>本演示使用虚构储罐 T-101 的确定性模拟数据。每段回放 15 分钟，每 5 秒扫描一圈。</p>
+      <h3>怎样定位</h3>
+      <p>
+        环线自正北起顺时针计长 240 m，分为 8
+        个区段。点击罐周光纤或沿线剖面即可选点。也可以输入里程，在「测点趋势」查看该处截至当前帧的变化。
+      </p>
+      <h3>怎样判读</h3>
+      <p>
+        同一测点连续 3 帧达到 55 °C，显示定温报警。用相隔 60 秒的有效读数计算温升速率，连续 3 帧达到 4
+        °C/min，显示升温预警。同时触发时优先显示定温报警。
+      </p>
+      <p>
+        断纤工况模拟单端采集，从断点起的无效读数以缺测显示，并从温度统计中排除。1 m
+        是模拟输出间隔，现场空间分辨率和探测响应需实测。
+      </p>
+      <div class="help-foot">
+        <a href="research.html">阅读案例与技术依据</a
+        ><button type="button" class="primary" id="help-ok">知道了</button>
+      </div>
+    </dialog>
+  </body>
+</html>
